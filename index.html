@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>今仔日台南食啥？</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F2E8D5;
+    --brick: #B83A2A;
+    --brick-dark: #8C2A1C;
+    --ink: #2C1810;
+    --ink-light: #5C3D2E;
+    --moss: #2C4A3E;
+    --moss-light: #3D6B5C;
+    --gold: #C8973A;
+    --cream: #FBF5E8;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; }
+  body { background-color:var(--paper); font-family:'Noto Sans TC',sans-serif; color:var(--ink); }
+
+  .screen {
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    overflow-y:auto; overflow-x:hidden;
+    background-color:var(--paper);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+    transition:transform 0.5s cubic-bezier(0.77,0,0.175,1), opacity 0.5s ease;
+    will-change:transform, opacity;
+  }
+
+  #screen-home   { transform:translateX(0);    opacity:1; z-index:1; }
+  #screen-home.slide-out { transform:translateX(-100%); opacity:0; pointer-events:none; }
+  #screen-result { transform:translateX(100%); opacity:0; z-index:2; pointer-events:none; }
+  #screen-result.slide-in { transform:translateX(0); opacity:1; pointer-events:auto; }
+
+  .top-border, .bottom-border {
+    height:8px; flex-shrink:0;
+    background:repeating-linear-gradient(90deg,
+      var(--brick) 0 20px, var(--moss) 20px 40px,
+      var(--gold) 40px 60px, var(--moss) 60px 80px);
+  }
+  .bottom-border { position:sticky; bottom:0; }
+
+  /* ══ 首頁 ══ */
+  .home-inner {
+    flex:1; max-width:480px; width:100%;
+    margin:0 auto; padding:0 16px 36px;
+    display:flex; flex-direction:column;
+  }
+
+  .header { text-align:center; padding:22px 0 16px; }
+  .header-deco { font-size:10px; letter-spacing:4px; color:var(--brick); font-family:'Noto Serif TC',serif; margin-bottom:7px; opacity:.8; }
+  .header h1 { font-family:'Noto Serif TC',serif; font-weight:900; font-size:34px; line-height:1.2; }
+  .header h1 .hl { color:var(--brick); }
+  .header-line { display:flex; align-items:center; gap:10px; margin:10px 0 0; }
+  .header-line::before,.header-line::after { content:''; flex:1; height:1px; background:var(--ink-light); opacity:.3; }
+  .header-sub { font-size:11px; color:var(--ink-light); letter-spacing:2px; }
+
+  .filter-section {
+    background:var(--cream); border:1.5px solid var(--ink);
+    border-radius:2px; padding:16px; margin-bottom:16px;
+    position:relative; box-shadow:3px 3px 0 var(--ink-light);
+  }
+  .filter-section::before {
+    content:'篩選條件'; position:absolute; top:-10px; left:14px;
+    background:var(--moss); color:var(--cream);
+    font-size:10px; font-weight:700; letter-spacing:2px;
+    padding:2px 8px; font-family:'Noto Serif TC',serif;
+  }
+  .filter-label { font-size:10px; font-weight:700; color:var(--ink-light); letter-spacing:2px; margin-bottom:10px; font-family:'Noto Serif TC',serif; }
+  .filter-group { margin-bottom:12px; }
+  .filter-group:last-child { margin-bottom:0; }
+  .divider { height:1px; background:var(--ink-light); opacity:.15; margin:12px 0; }
+  .tags { display:flex; flex-wrap:wrap; gap:7px; min-height:32px; }
+  .tag-btn {
+    border:1.5px solid var(--ink-light); background:transparent; color:var(--ink-light);
+    font-family:'Noto Sans TC',sans-serif; font-size:13px;
+    padding:5px 12px; border-radius:2px; cursor:pointer;
+    transition:all .12s; letter-spacing:.5px;
+  }
+  .tag-btn:active { transform:translate(1px,1px); }
+  .tag-btn.cat-active  { background:var(--brick); border-color:var(--brick); color:var(--cream); box-shadow:2px 2px 0 var(--brick-dark); }
+  .tag-btn.area-active { background:var(--moss);  border-color:var(--moss);  color:var(--cream); box-shadow:2px 2px 0 var(--moss-light); }
+
+  .draw-wrap { display:flex; flex-direction:column; align-items:center; padding:8px 0 20px; flex:1; justify-content:center; }
+  .count-hint { font-size:11px; color:var(--ink-light); letter-spacing:1px; margin-bottom:16px; opacity:.75; min-height:18px; }
+
+  .draw-btn {
+    background:var(--brick); color:var(--cream); border:none;
+    font-family:'Noto Serif TC',serif; font-weight:900; font-size:22px;
+    padding:20px 52px; cursor:pointer; letter-spacing:3px;
+    transition:all .1s; box-shadow:5px 5px 0 var(--brick-dark); border-radius:2px; text-align:center;
+  }
+  .draw-btn:hover   { background:var(--brick-dark); transform:translate(-1px,-1px); box-shadow:6px 6px 0 var(--brick-dark); }
+  .draw-btn:active  { transform:translate(4px,4px);  box-shadow:1px 1px 0 var(--brick-dark); }
+  .draw-btn:disabled { opacity:.5; cursor:not-allowed; transform:none; box-shadow:5px 5px 0 var(--brick-dark); }
+  .draw-btn-emoji { display:block; font-size:30px; margin-bottom:4px; }
+
+  @keyframes shake {
+    0%  { transform:translate(0,0) rotate(0); }
+    15% { transform:translate(-4px,2px) rotate(-3deg); }
+    30% { transform:translate(4px,-3px) rotate(3deg); }
+    45% { transform:translate(-3px,3px) rotate(-2deg); }
+    60% { transform:translate(3px,-2px) rotate(2deg); }
+    100%{ transform:translate(0,0) rotate(0); }
+  }
+  .draw-btn.shaking { animation:shake .45s ease; }
+
+  .footer-home   { text-align:center; padding:14px 0 0; border-top:1px solid rgba(44,24,16,.12); }
+  .footer-result { text-align:center; padding:24px 0 0; border-top:1px solid rgba(44,24,16,.12); margin-top:20px; }
+  .footer-text { font-size:10px; color:var(--ink-light); letter-spacing:2px; opacity:.5; font-family:'Noto Serif TC',serif; margin-bottom:6px; }
+  .copyright   { font-size:9px;  color:var(--ink-light); opacity:.4; letter-spacing:.5px; line-height:1.8; }
+
+  /* ══ 結果頁 ══ */
+  .result-inner { flex:1; max-width:480px; width:100%; margin:0 auto; padding:0 16px 40px; }
+
+  .result-header { display:flex; align-items:center; padding:14px 0 10px; position:relative; }
+  .back-btn {
+    background:none; border:none; display:flex; align-items:center; gap:6px;
+    color:var(--ink-light); font-family:'Noto Serif TC',serif; font-size:13px;
+    cursor:pointer; padding:6px 4px; letter-spacing:1px; transition:color .15s;
+  }
+  .back-btn:hover { color:var(--brick); }
+  .back-btn svg { width:18px; height:18px; }
+  .result-header-title {
+    position:absolute; left:50%; transform:translateX(-50%);
+    font-family:'Noto Serif TC',serif; font-size:12px;
+    letter-spacing:3px; color:var(--ink-light); opacity:.7;
+  }
+
+  .flip-scene { perspective:1200px; margin:6px 0 18px; }
+  .flip-card {
+    position:relative; width:100%;
+    transform-style:preserve-3d;
+    transition:transform .7s cubic-bezier(.34,1.2,.64,1);
+  }
+  .flip-card.flipped { transform:rotateY(180deg); }
+  .flip-front,.flip-back { backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:2px; }
+
+  .flip-front {
+    width:100%; min-height:300px;
+    background:var(--moss); border:2px solid var(--ink);
+    box-shadow:5px 5px 0 var(--ink);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+    position:relative; overflow:hidden;
+  }
+  .flip-front::before { content:''; position:absolute; inset:14px; border:1px solid rgba(255,255,255,.15); }
+  .flip-front-pattern {
+    position:absolute; inset:0;
+    background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0 2px, transparent 2px 20px);
+  }
+  .flip-front-text  { font-family:'Noto Serif TC',serif; font-size:18px; font-weight:700; color:rgba(255,255,255,.8); letter-spacing:4px; position:relative; z-index:1; }
+  .flip-front-emoji { font-size:48px; position:relative; z-index:1; animation:float 2s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+  .flip-back {
+    position:absolute; top:0; left:0; width:100%; min-height:300px;
+    transform:rotateY(180deg);
+    background:var(--cream); border:2px solid var(--ink);
+    box-shadow:5px 5px 0 var(--ink); padding:20px;
+  }
+
+  .stamp { display:inline-block; background:var(--brick); color:var(--cream); font-family:'Noto Serif TC',serif; font-size:9px; font-weight:700; letter-spacing:2px; padding:3px 10px; transform:rotate(2deg); margin-bottom:10px; }
+  .restaurant-name { font-family:'Noto Serif TC',serif; font-size:28px; font-weight:900; line-height:1.25; margin-bottom:10px; }
+  .category-area { display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .cat-badge  { background:var(--moss); color:var(--cream); font-size:11px; font-weight:700; padding:3px 10px; letter-spacing:1px; font-family:'Noto Serif TC',serif; }
+  .area-badge { color:var(--moss); font-size:11px; font-weight:700; padding:3px 8px; border:1.5px solid var(--moss); letter-spacing:1px; font-family:'Noto Serif TC',serif; }
+  .tag-list  { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tag-stamp { display:inline-flex; align-items:center; gap:3px; border:1.5px solid var(--gold); color:var(--gold); font-size:10px; font-weight:700; padding:2px 8px; letter-spacing:1px; font-family:'Noto Serif TC',serif; background:rgba(200,151,58,.08); }
+
+  .info-rows { border-top:1px dashed rgba(44,24,16,.2); padding-top:12px; display:flex; flex-direction:column; gap:9px; }
+  .info-row  { display:flex; gap:10px; align-items:flex-start; font-size:14px; }
+  .info-icon { width:20px; flex-shrink:0; text-align:center; margin-top:1px; }
+  .info-text { color:var(--ink-light); line-height:1.6; flex:1; }
+
+  .hours-status {
+    display:inline-flex; align-items:center; gap:4px;
+    font-size:12px; font-weight:700; font-family:'Noto Serif TC',serif;
+    padding:2px 8px; border-radius:1px; margin-right:4px;
+  }
+  .hours-status.open    { background:rgba(44,74,62,.1);   color:var(--moss);      border:1px solid var(--moss); }
+  .hours-status.closed  { background:rgba(184,58,42,.09); color:var(--brick);     border:1px solid var(--brick); }
+  .hours-status.holiday { background:rgba(44,24,16,.07);  color:var(--ink-light); border:1px solid var(--ink-light); }
+  .hours-detail { color:var(--ink-light); font-size:12px; margin-top:3px; }
+
+  .note-text { background:rgba(200,151,58,.1); border-left:3px solid var(--gold); padding:6px 10px; font-style:italic; color:var(--ink); font-size:13px; line-height:1.6; }
+
+  .result-actions { margin-top:18px; display:none; flex-direction:column; gap:10px; }
+  .maps-btn {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    background:var(--moss); color:var(--cream); text-decoration:none;
+    font-family:'Noto Serif TC',serif; font-size:14px; font-weight:700;
+    padding:14px; letter-spacing:2px; transition:all .1s;
+    box-shadow:3px 3px 0 var(--moss-light); cursor:pointer; border:none; width:100%;
+  }
+  .maps-btn:hover  { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--moss-light); }
+  .maps-btn:active { transform:translate(2px,2px);   box-shadow:1px 1px 0 var(--moss-light); }
+
+  .redraw-btn {
+    display:block; width:100%; background:transparent;
+    border:1.5px dashed var(--ink-light); color:var(--ink-light);
+    font-family:'Noto Serif TC',serif; font-size:13px; padding:12px;
+    cursor:pointer; letter-spacing:2px; transition:all .15s;
+  }
+  .redraw-btn:hover { border-color:var(--brick); color:var(--brick); }
+
+  .no-result-msg { text-align:center; padding:50px 20px; display:none; font-family:'Noto Serif TC',serif; }
+  .no-result-msg.show { display:block; }
+  .no-result-msg .emoji { font-size:48px; margin-bottom:16px; }
+  .no-result-msg p { color:var(--ink-light); line-height:2; letter-spacing:1px; }
+</style>
+</head>
+<body>
+
+<!-- ══ 首頁 ══ -->
+<div class="screen" id="screen-home">
+  <div class="top-border"></div>
+  <div class="home-inner">
+    <header class="header">
+      <div class="header-deco">✦ TAINAN FOOD PICKER ✦</div>
+      <h1>今仔日台南<br><span class="hl">食啥？</span></h1>
+      <div class="header-line"><span class="header-sub">隨機抽出今日晚餐</span></div>
+    </header>
+
+    <div class="filter-section">
+      <div class="filter-group">
+        <div class="filter-label">＊ 類別</div>
+        <div class="tags" id="category-tags"></div>
+      </div>
+      <div class="divider"></div>
+      <div class="filter-group">
+        <div class="filter-label">＊ 區域</div>
+        <div class="tags" id="area-tags"></div>
+      </div>
+    </div>
+
+    <div class="draw-wrap">
+      <div class="count-hint" id="count-hint">資料載入中...</div>
+      <button class="draw-btn" id="draw-btn" onclick="draw()" disabled>
+        <span class="draw-btn-emoji">🎲</span>
+        交給天意！
+      </button>
+    </div>
+
+    <footer class="footer-home">
+      <div class="footer-text">府城美食 × 隨緣而食</div>
+      <div class="copyright">Copyright © 2026 女吃漢的斜槓企劃所 All Rights Reserved</div>
+    </footer>
+  </div>
+  <div class="bottom-border"></div>
+</div>
+
+<!-- ══ 結果頁 ══ -->
+<div class="screen" id="screen-result">
+  <div class="top-border"></div>
+  <div class="result-inner">
+    <div class="result-header">
+      <button class="back-btn" onclick="goBack()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        返回
+      </button>
+      <div class="result-header-title">本日推薦</div>
+    </div>
+
+    <div class="flip-scene">
+      <div class="flip-card" id="flip-card">
+        <div class="flip-front">
+          <div class="flip-front-pattern"></div>
+          <div class="flip-front-emoji">🀄</div>
+          <div class="flip-front-text">抽 籤 中</div>
+        </div>
+        <div class="flip-back">
+          <div class="stamp">本日推薦</div>
+          <div class="restaurant-name" id="res-name"></div>
+          <div class="category-area">
+            <span class="cat-badge"  id="res-category"></span>
+            <span class="area-badge" id="res-area"></span>
+          </div>
+          <div class="tag-list"  id="res-tags"></div>
+          <div class="info-rows" id="info-rows"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="no-result-msg" id="no-result">
+      <div class="emoji">😢</div>
+      <p>揣無符合條件的店...<br>換個條件試看覓</p>
+    </div>
+
+    <div class="result-actions" id="result-actions">
+      <a class="maps-btn" id="res-maps" href="#" target="_blank">📍 開啟 Google Maps</a>
+      <button class="redraw-btn" onclick="redraw()">↺ 再抽一間</button>
+    </div>
+
+    <footer class="footer-result">
+      <div class="footer-text">府城美食 × 隨緣而食</div>
+      <div class="copyright">Copyright © 2026 女吃漢的斜槓企劃所 All Rights Reserved</div>
+    </footer>
+  </div>
+  <div class="bottom-border"></div>
+</div>
+
+<script>
+// ── GAS API 網址 ──────────────────────────────────────────
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyeSTBAZoSkaYic-FDf6rMbDpeG1ODSVgTmYSayQCJ7LFM2TNizUdpNZ7eCXO4dYlwKOA/exec";
+
+let DATA = [];
+let selectedCat = "全部", selectedArea = "全部";
+
+// ── 載入資料 ──────────────────────────────────────────────
+fetch(GAS_URL)
+  .then(r => r.json())
+  .then(rows => {
+    DATA = rows;
+    init();
+    document.getElementById("draw-btn").disabled = false;
+  })
+  .catch(err => {
+    console.error(err);
+    document.getElementById("count-hint").textContent = "資料載入失敗，請重新整理";
+  });
+
+// ── 初始化 ────────────────────────────────────────────────
+function init() {
+  const cats  = ["全部", ...new Set(DATA.map(r => r.category).filter(Boolean))];
+  const areas = ["全部", ...new Set(DATA.map(r => r.area).filter(Boolean))];
+  renderTags("category-tags", cats,  "cat");
+  renderTags("area-tags",     areas, "area");
+  updateHint();
+}
+
+function renderTags(id, items, type) {
+  const el = document.getElementById(id);
+  el.innerHTML = "";
+  items.forEach(item => {
+    const b = document.createElement("button");
+    b.className = "tag-btn" + (item === "全部" ? (type === "cat" ? " cat-active" : " area-active") : "");
+    b.textContent = item;
+    b.onclick = () => {
+      if (type === "cat") selectedCat = item; else selectedArea = item;
+      document.querySelectorAll(`#${id} .tag-btn`).forEach(x => x.classList.remove("cat-active","area-active"));
+      b.classList.add(type === "cat" ? "cat-active" : "area-active");
+      updateHint();
+    };
+    el.appendChild(b);
+  });
+}
+
+function getFiltered() {
+  return DATA.filter(r =>
+    (selectedCat  === "全部" || r.category === selectedCat) &&
+    (selectedArea === "全部" || r.area     === selectedArea)
+  );
+}
+
+function updateHint() {
+  const n = getFiltered().length;
+  document.getElementById("count-hint").textContent = n ? `共 ${n} 間店等你抽` : "無符合條件的店";
+}
+
+// ── 頁面切換 ──────────────────────────────────────────────
+function showResult() {
+  document.getElementById("screen-home").classList.add("slide-out");
+  document.getElementById("screen-result").classList.add("slide-in");
+}
+
+function goBack() {
+  document.getElementById("screen-home").classList.remove("slide-out");
+  document.getElementById("screen-result").classList.remove("slide-in");
+  const card = document.getElementById("flip-card");
+  card.style.transition = "none";
+  card.classList.remove("flipped");
+  requestAnimationFrame(() => { card.style.transition = ""; });
+  document.getElementById("result-actions").style.display = "none";
+  document.getElementById("no-result").classList.remove("show");
+}
+
+// ── 抽籤 ──────────────────────────────────────────────────
+function draw() {
+  const btn = document.getElementById("draw-btn");
+  btn.classList.remove("shaking");
+  void btn.offsetWidth;
+  btn.classList.add("shaking");
+
+  setTimeout(() => {
+    showResult();
+    const filtered = getFiltered();
+
+    if (!filtered.length) {
+      document.getElementById("no-result").classList.add("show");
+      document.getElementById("result-actions").style.display = "none";
+      return;
+    }
+
+    document.getElementById("no-result").classList.remove("show");
+    fillCard(filtered[Math.floor(Math.random() * filtered.length)]);
+
+    setTimeout(() => {
+      document.getElementById("flip-card").classList.add("flipped");
+      const ra = document.getElementById("result-actions");
+      ra.style.display = "flex";
+      ra.style.flexDirection = "column";
+    }, 400);
+  }, 180);
+}
+
+function redraw() {
+  const filtered = getFiltered();
+  if (!filtered.length) return;
+  const card = document.getElementById("flip-card");
+  card.classList.remove("flipped");
+  document.getElementById("result-actions").style.display = "none";
+  setTimeout(() => {
+    fillCard(filtered[Math.floor(Math.random() * filtered.length)]);
+    setTimeout(() => {
+      card.classList.add("flipped");
+      const ra = document.getElementById("result-actions");
+      ra.style.display = "flex"; ra.style.flexDirection = "column";
+    }, 350);
+  }, 420);
+}
+
+// ── 渲染卡片 ──────────────────────────────────────────────
+function fillCard(r) {
+  document.getElementById("res-name").textContent     = r.name;
+  document.getElementById("res-category").textContent = r.category;
+  document.getElementById("res-area").textContent     = r.area || "台南市";
+
+  const tagList = document.getElementById("res-tags");
+  tagList.innerHTML = "";
+  if (r.tag) {
+    r.tag.split(",").map(t => t.trim()).filter(Boolean).forEach(t => {
+      const s = document.createElement("span");
+      s.className = "tag-stamp";
+      s.textContent = "✦ " + t;
+      tagList.appendChild(s);
+    });
+  }
+
+  const rows = document.getElementById("info-rows");
+  rows.innerHTML = "";
+  if (r.hours)   rows.appendChild(buildHoursRow(r.hours, r.closed_days || ""));
+  if (r.address) rows.appendChild(makeRow("📍", `<span class="info-text">${r.address}</span>`));
+  if (r.note)    rows.appendChild(makeRow("💬", `<div class="note-text">${r.note}</div>`));
+
+  document.getElementById("res-maps").href =
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name + " " + r.address)}`;
+}
+
+function makeRow(icon, inner) {
+  const d = document.createElement("div");
+  d.className = "info-row";
+  d.innerHTML = `<span class="info-icon">${icon}</span>${inner}`;
+  return d;
+}
+
+function buildHoursRow(hours, closedDays) {
+  const now      = new Date();
+  const dayNames = ["週日","週一","週二","週三","週四","週五","週六"];
+  const today    = dayNames[now.getDay()];
+  const nowMin   = now.getHours() * 60 + now.getMinutes();
+
+  let cls = "", label = "", detail = hours;
+
+  if (closedDays && closedDays.includes(today)) {
+    cls = "holiday"; label = "⚫ 今日公休";
+  } else {
+    const segs = hours.split(",").map(s => s.trim());
+    let isOpen = false, nextOpen = "";
+    for (const seg of segs) {
+      const m = seg.match(/(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})/);
+      if (!m) continue;
+      const s = parseInt(m[1]) * 60 + parseInt(m[2]);
+      const e = parseInt(m[3]) * 60 + parseInt(m[4]);
+      if (nowMin >= s && nowMin < e) { isOpen = true; detail = `到 ${m[3]}:${m[4]} 結束`; break; }
+      if (nowMin < s && !nextOpen) nextOpen = `${m[1]}:${m[2]}`;
+    }
+    if (isOpen) { cls = "open";   label = "🟢 營業中"; }
+    else        { cls = "closed"; label = "🔴 休息中"; detail = nextOpen ? `${nextOpen} 開始營業` : hours; }
+  }
+
+  const d = document.createElement("div");
+  d.className = "info-row";
+  d.innerHTML = `<span class="info-icon">🕐</span>
+    <div>
+      <span class="hours-status ${cls}">${label}</span>
+      <div class="hours-detail">${detail}</div>
+    </div>`;
+  return d;
+}
+</script>
+</body>
+</html>
